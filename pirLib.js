@@ -13,10 +13,11 @@
  *
  * Modified: 2026-07-01 19:51 - Set internal pull-down bias for gpiomon/gpioget (libgpiod 2.x) so high-impedance active-high PIR sensors (e.g. Panasonic PaPIR) read a defined LOW at rest (refs #8)
  * Modified: 2026-11-16 12:15 - Logging via injected logger with levels; restart sensor process after unexpected end; stop() always ends child processes; Python stderr no longer marks the sensor as stopped; libgpiod 1.x: pull-down (>= 1.5) and line-buffered output; report failed initial gpioget as unknown; buffer partial gpiomon lines; status for watchdog (refs #12)
+ * Modified: 2026-11-28 21:00 - Detect gpiomon/stdbuf via POSIX `command -v` instead of `which`, which is missing on some Debian 13 images (fixes #13)
  */
 
 const fs = require("fs");
-const { execSync, spawn, spawnSync } = require("child_process");
+const { spawn, spawnSync } = require("child_process");
 
 const GPIOGET_TIMEOUT_MS = 2 * 1000;
 const RESTART_BACKOFF_MS = [1000, 5000, 30000, 60000];
@@ -262,19 +263,17 @@ class PIR {
       this.logger.warn("GPIOMON", "Not running on Linux");
       return false;
     }
-    try {
-      execSync("which gpiomon", { stdio: "ignore" });
+    if (this.isCommandAvailable("gpiomon")) {
       return true;
-    } catch {
-      this.logger.warn("GPIOMON", "gpiomon not found. Install gpiod tools (sudo apt install gpiod)");
-      return false;
     }
+    this.logger.warn("GPIOMON", "gpiomon not found. Install gpiod tools (sudo apt install gpiod)");
+    return false;
   }
 
+  // POSIX shell builtin instead of `which`, which is not installed on every system (refs #13)
   isCommandAvailable (cmd) {
     try {
-      execSync(`which ${cmd}`, { stdio: "ignore" });
-      return true;
+      return spawnSync("sh", ["-c", "command -v \"$1\"", "sh", cmd], { stdio: "ignore" }).status === 0;
     } catch {
       return false;
     }

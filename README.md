@@ -864,6 +864,19 @@ MIT License.
 
 ## Changelog
 
+### v1.8.1 (28.11.2026)
+
+**Update:** `git pull` (no new dependencies).
+
+**Fixes**
+
+- `gpiomon` was reported as missing although it was installed when the system had no `which`
+  command, as on some Debian 13 based MagicMirror OS images. The module then used the
+  Python/gpiozero fallback, or no PIR sensor at all. Command detection (`gpiomon`, `stdbuf`,
+  `pinctrl`, `vcgencmd`) now uses the POSIX shell builtin `command -v`, which every `/bin/sh`
+  provides. Reported by [@scottshaffer](https://github.com/scottshaffer) in
+  [issue #13](https://github.com/rkorell/MMM-PresenceScreenControl/issues/13) — thanks!
+
 ### v1.8.0 (16.11.2026)
 
 **Update:** `git pull` (no new dependencies).

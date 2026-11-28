@@ -18,6 +18,7 @@
  * Modified: 2026-09-20 19:26 - Credit sensor presence seen during startupGracePeriod to the countdown (startup grace only, not cronAlwaysOnWindows) so short-hold sensors do not blank at grace end (fixes #11)
  * Modified: 2026-09-20 19:37 - updatePresence: use getSensorPresence() instead of a second inline copy of the mode evaluation (no behaviour change)
  * Modified: 2026-11-16 12:20 - Log threshold off/error/warn/info/debug ("off" is silent, simple/complex translated); all log lines re-levelled by severity with area prefixes; startup line, hourly status, PIR pin watchdog (pinctrl), throttling/clock/loop checks; screen command: confirmed state, serial execution, 30s timeout, retry with backoff; validate cron windows (invalid ones crashed the 1s tick); close the old wakeup socket on re-CONFIG; redact credentials in logged config (refs #12)
+ * Modified: 2026-11-28 21:00 - commandAvailable: POSIX `command -v` instead of `which`, which is missing on some Debian 13 images (fixes #13)
  */
 
 
@@ -407,7 +408,8 @@ module.exports = NodeHelper.create({
 
   commandAvailable: function (cmd) {
     try {
-      return spawnSync("which", [cmd], { stdio: "ignore" }).status === 0;
+      // POSIX shell builtin instead of `which`, which is not installed on every system (refs #13)
+      return spawnSync("sh", ["-c", "command -v \"$1\"", "sh", cmd], { stdio: "ignore" }).status === 0;
     } catch (e) {
       return false;
     }
